@@ -395,9 +395,9 @@ def _load_proposals(data_dir: Path | None, store: TipoReviewStore) -> dict[str, 
     if not base:
         return {}
     try:
-        from sni_commons.store import BipDataStore, StoreError
+        from sni_commons.store import StoreError, abrir_store
 
-        bip = BipDataStore(Path(base))
+        bip = abrir_store(Path(base))
         try:
             df = bip.read_polars(_ENR_TABLE, only_present=True)
         except StoreError:

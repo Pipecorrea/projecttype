@@ -26,6 +26,7 @@ import logging
 import os
 from collections.abc import Collection
 from pathlib import Path
+from typing import Any
 
 import polars as pl
 from sni_commons.reference import descripcion_sector, descripcion_subsector, to_store_key
@@ -57,23 +58,28 @@ def load_cascade_input_from_store(
         limit: si se indica, recorta a los primeros N proyectos (pilotos).
         bips: si se indica, filtra a estos códigos (clave de store, sin DV).
     """
-    from sni_commons.store import BipDataStore
+    from sni_commons.store import abrir_store
 
     base = data_dir or os.environ.get("BIP_DATA_DIR")
     if not base:
         raise RuntimeError(
             "load_cascade_input_from_store requiere data_dir o la variable BIP_DATA_DIR."
         )
-    store = BipDataStore(Path(base))
-    df: pl.DataFrame = store.read_polars(_EBI_TABLE)
-
-    missing = [c for c in _NEEDED_COLS if c not in df.columns]
-    if missing:
-        raise RuntimeError(
-            f"CONSULTAS_EBI en el store no tiene las columnas {missing}. "
-            f"¿Se cargó con `bip-data load --table ebi`?"
+    # W3.PT: el store lo elige abrir_store() (PostgreSQL si está configurado). Se piden
+    # solo las columnas de la cascada y, con selección, solo esos BIP: en PostgreSQL
+    # CONSULTAS_EBI completa son ~490 mil filas con más de 100 columnas.
+    store = abrir_store(Path(base))
+    try:
+        df: pl.DataFrame = (
+            _leer_ebi_por_codigos(store, {to_store_key(b) for b in bips})
+            if bips is not None
+            else store.read_polars(_EBI_TABLE, columns=list(_NEEDED_COLS))
         )
-    df = df.select(list(_NEEDED_COLS))
+    except ValueError as exc:  # columnas que el store no tiene
+        raise RuntimeError(
+            f"CONSULTAS_EBI en el store no tiene las columnas {list(_NEEDED_COLS)} ({exc}). "
+            f"¿Se cargó con `bip-data load --table ebi`?"
+        ) from exc
 
     # Una fila por proyecto: la solicitud más reciente gana.
     df = (
@@ -120,16 +126,34 @@ def load_cascade_input_from_store(
     return out
 
 
+#: Valores por consulta ``IN``: PostgreSQL admite hasta 65.535 parámetros por consulta.
+_LOTE_IN = 10_000
+
+
+def _leer_ebi_por_codigos(store: Any, codigos: set[str]) -> pl.DataFrame:
+    """Columnas de la cascada de los ``codigos`` pedidos, leídas por lotes."""
+    ordenados = sorted(codigos) or ["__ninguno__"]  # vacío: frame vacío con columnas
+    partes: list[pl.DataFrame] = [
+        store.read_polars(
+            _EBI_TABLE,
+            columns=list(_NEEDED_COLS),
+            where={"EBI_CODIGO": ordenados[i : i + _LOTE_IN]},
+        )
+        for i in range(0, len(ordenados), _LOTE_IN)
+    ]
+    return pl.concat(partes, how="vertical") if len(partes) > 1 else partes[0]
+
+
 def load_selection_bips(seleccion_id: str, data_dir: str | Path | None = None) -> list[str]:
     """Lee ``sel_tipo_proyecto_<id>`` del store y devuelve claves BIP canónicas."""
     from sni_commons.contracts import SEL_PROYECTOS_CONTRACT
-    from sni_commons.store import BipDataStore, StoreError
+    from sni_commons.store import StoreError, abrir_store
 
     base = data_dir or os.environ.get("BIP_DATA_DIR")
     if not base:
         raise RuntimeError("load_selection_bips requiere data_dir o la variable BIP_DATA_DIR.")
     tabla = f"sel_tipo_proyecto_{seleccion_id}"
-    store = BipDataStore(Path(base))
+    store = abrir_store(Path(base))
     try:
         df = store.read_polars(tabla, only_present=True)
     except StoreError as exc:

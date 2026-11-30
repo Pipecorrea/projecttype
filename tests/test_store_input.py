@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import polars as pl
+import pytest
 
 
 def _seed_store(base: Path) -> None:
@@ -91,3 +92,55 @@ class TestStoreInput(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_con_seleccion_lee_solo_columnas_y_bip_pedidos(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """W3.PT: en PostgreSQL CONSULTAS_EBI completa son ~490 mil filas y 100+ columnas.
+
+    Con ``bips`` la lectura baja al store por lotes (``where``) y pide solo las columnas
+    de la cascada; el resultado no cambia.
+    """
+    from sni_commons.store import BipDataStore
+
+    import projecttype.store_input as si
+
+    _seed_store(tmp_path)
+    lecturas: list[tuple[object, object]] = []
+    original = BipDataStore.read_polars
+
+    def espia(self: BipDataStore, table: str, **kw: object) -> pl.DataFrame:
+        lecturas.append((kw.get("columns"), kw.get("where")))
+        return original(self, table, **kw)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(BipDataStore, "read_polars", espia)
+    monkeypatch.setattr(si, "_LOTE_IN", 1)
+    out = si.load_cascade_input_from_store(tmp_path, bips=["30069417-0", "40000001"])
+
+    assert sorted(out.get_column("Codigo BIP").to_list()) == ["30069417", "40000001"]
+    assert out.filter(pl.col("Codigo BIP") == "30069417")["NOMBRE"][0] == "REPOSICION POSTA NUEVA"
+    assert len(lecturas) == 2  # un lote por BIP
+    assert all(c == list(si._NEEDED_COLS) and w is not None for c, w in lecturas)
+
+
+def test_seleccion_y_publicacion_abren_el_store_con_abrir_store(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """El store lo elige ``abrir_store`` (PostgreSQL si está configurado), no DuckDB fijo."""
+    from sni_commons.store import BipDataStore
+
+    import projecttype.store_input as si
+
+    _seed_store(tmp_path)
+    real = BipDataStore(tmp_path)
+    abiertos: list[Path] = []
+
+    def abrir(base_dir: Path | None = None, **_: object) -> BipDataStore:
+        assert base_dir is not None
+        abiertos.append(Path(base_dir))
+        return real
+
+    monkeypatch.setattr("sni_commons.store.abrir_store", abrir)
+    si.load_cascade_input_from_store(tmp_path)
+    assert abiertos == [tmp_path]

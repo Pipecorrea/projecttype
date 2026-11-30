@@ -27,12 +27,12 @@ def filter_pending(
     enricher_ver: str,
 ) -> PendingSplit:
     """Separa proyectos pendientes de clasificar vs ya vigentes con mismos metadatos."""
-    from sni_commons.store import BipDataStore, StoreError
+    from sni_commons.store import StoreError, abrir_store
 
     base = data_dir or os.environ.get("BIP_DATA_DIR")
     if not base:
         raise RuntimeError("filter_pending requiere data_dir o la variable BIP_DATA_DIR.")
-    store = BipDataStore(Path(base))
+    store = abrir_store(Path(base))
     try:
         enr = store.read_polars(_ENR_TABLE, only_present=True)
     except StoreError:
