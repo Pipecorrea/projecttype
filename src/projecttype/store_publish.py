@@ -6,8 +6,10 @@ proyectos de ciclovía") se resuelve aquí: la cascada clasifica, y este módulo
 escribe el resultado a la tabla `enr_tipo_proyecto` del store, donde SNI (u otro
 consumidor) puede filtrar por tipo.
 
-Escribe vía ``BipDataStore.upsert_dataframe`` (no destructivo): re-clasificar
-solo actualiza las filas cuyo tipo cambió; nada se pierde.
+Escribe con ``abrir_store().upsert_dataframe`` (no destructivo): re-clasificar
+solo actualiza las filas cuyo tipo cambió; nada se pierde. Con PostgreSQL (W3.PT)
+cada cambio queda como una versión nueva en ``ia.resultado`` con escritor, ``modelo``
+y ``prompt_version``; sin PostgreSQL va al store DuckDB.
 """
 
 from __future__ import annotations
@@ -199,7 +201,7 @@ def publish_to_store(
         ``LoadDiagnostics`` del store (nuevas/cambiadas/sin-cambio/desaparecidas).
     """
     from sni_commons.contracts import ENR_TIPO_PROYECTO_CONTRACT
-    from sni_commons.store import BipDataStore
+    from sni_commons.store import abrir_store
 
     from projecttype.store_gate import aplicar_gate_o_abortar
 
@@ -211,7 +213,7 @@ def publish_to_store(
     drop_cols = [c for c in _GATE_ONLY if c in frame.columns]
     if drop_cols:
         frame = frame.drop(drop_cols)
-    store = BipDataStore(Path(base))
+    store = abrir_store(Path(base))
     source = source_label or enricher_version()
     return store.upsert_dataframe(
         _TABLE,

@@ -1,7 +1,7 @@
 ---
 tipo: ecosistema
 ambito: ProjectType
-actualizado: 2026-07-06
+actualizado: 2026-11-30
 ---
 
 # Ecosistema SNI/BIP — contexto para `ProjectType`
@@ -27,8 +27,11 @@ L1 keywords → L2 embeddings → L3 LLM), un atributo que NO existe en los dato
 ## El ecosistema en 30 segundos
 
 Dominio: **Banco Integrado de Proyectos (BIP) / Sistema Nacional de Inversiones (SNI)**
-de Chile. Modelo **hub-and-spoke** alrededor de un **store de datos canónico** (DuckDB
-en `~/bip_data/`, fuera de los repos — datos, no código).
+de Chile. Modelo **hub-and-spoke** alrededor de una **plataforma de datos canónica**
+(ecosistema-sni: PostgreSQL + dbt, datos en `~/bip_data/`, fuera de los repos). Con
+PostgreSQL configurado, ProjectType lee y publica con `abrir_store()`
+(`compat.consultas_ebi`, `seleccion.fila`, `ia.resultado`; W3.PT). Sin PostgreSQL sigue
+el store DuckDB `~/bip_data/bip_data.duckdb` del diagrama, hasta su retiro (W4.RET).
 
 ```
                   ┌─────────────────────────────┐

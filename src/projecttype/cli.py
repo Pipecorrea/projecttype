@@ -258,14 +258,14 @@ def _load_existing_classified_bips(data_dir: str | None) -> list[str]:
     import os
     from pathlib import Path as _Path
 
-    from sni_commons.store import BipDataStore, StoreError
+    from sni_commons.store import StoreError, abrir_store
 
     base = data_dir or os.environ.get("BIP_DATA_DIR")
     if not base:
         raise typer.BadParameter("--only-classified requiere --data-dir o BIP_DATA_DIR.")
-    store = BipDataStore(_Path(base))
+    store = abrir_store(_Path(base))
     try:
-        df = store.read_polars("enr_tipo_proyecto", only_present=True)
+        df = store.read_polars("enr_tipo_proyecto", only_present=True, columns=["EBI_CODIGO"])
     except StoreError as exc:
         raise typer.BadParameter(
             "enr_tipo_proyecto no existe aún en el store; --only-classified no aplica."

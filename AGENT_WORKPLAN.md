@@ -1,7 +1,7 @@
 ---
 tipo: workplan
 ambito: ProjectType
-actualizado: 2026-07-10
+actualizado: 2026-11-30
 ---
 
 # AGENT_WORKPLAN — ProjectType
@@ -39,6 +39,29 @@ actualizado: 2026-07-10
   aborta el lote — se marca residual, se sigue y se reporta; el caché permite reanudar.
 
 ---
+
+# ⭐ W3.PT — ProjectType sobre la plataforma PostgreSQL (PLT-20) — ✅ HECHO (2026-11-30)
+
+**Qué cambió.** sni-commons v0.3.0 → v0.5.0 (extra `pg`). `store_input.py`,
+`store_publish.py`, `incremental.py`, `review/store.py` y `--only-classified` (`cli.py`)
+abren el store con `abrir_store()`: PostgreSQL si está configurado, el store DuckDB si
+no. `load_cascade_input_from_store` pide solo las 7 columnas que usa la cascada y, con
+selección, solo esos BIP (lotes de 10.000). `tests/conftest.py` quita `PG*` y
+`BIP_STORE_BACKEND` del entorno.
+
+**Aceptación (2026-11-30).**
+- **Lectura y clasificación:** SNI Intelligence publicó en PostgreSQL
+  `sel_tipo_proyecto_20261130_872d86` (Educación 2025, Araucanía: 113 proyectos).
+  `enrich --from-selection … --force-selection --dry-run` la leyó y clasificó con L1→L2
+  en 9 s, sin escribir. La entrada de la cascada es idéntica a la del store DuckDB.
+- **Publicación:** en una base temporal con el esquema real se publicaron 92 tipos
+  (las 21 filas sin `tipo_final_id` no se publican). La segunda publicación dio 0 nuevas,
+  y al reclasificar un proyecto quedó 1 cambiada con historia en `ia.resultado`, con
+  escritor, modelo y prompt.
+
+**Queda abierto.** Para que la cartera de SNI Intelligence vea `enr_tipo_proyecto`
+publicado en PostgreSQL, `bip-data cache` (ecosistema-sni) tiene que copiar los `enr_*`
+vigentes al caché DuckDB.
 
 # PENDIENTES (orden sugerido)
 
