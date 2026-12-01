@@ -24,7 +24,7 @@ from projecttype.store_publish import enricher_version
 
 
 def _seed_ebi(base: Path, codes: list[str]) -> None:
-    from sni_commons.store import BipDataStore
+    from sni_commons.store import abrir_store
 
     n = len(codes)
     df = pl.DataFrame(
@@ -38,14 +38,14 @@ def _seed_ebi(base: Path, codes: list[str]) -> None:
             "EBI_JUSTIFICACION": [None] * n,
         }
     )
-    BipDataStore(base).upsert_dataframe(
+    abrir_store(base, backend="duckdb").upsert_dataframe(
         "CONSULTAS_EBI", df, key_cols=["EBI_CODIGO", "SOL_CLAVE"], writer="test"
     )
 
 
 def _publish_enr(base: Path, codes: list[str]) -> None:
     from sni_commons.contracts import ENR_TIPO_PROYECTO_CONTRACT
-    from sni_commons.store import BipDataStore
+    from sni_commons.store import abrir_store
 
     tipo = "ENERGIA.ALUMBRADO_PUBLICO.ALUMBRADO_PUBLICO"
     n = len(codes)
@@ -65,7 +65,7 @@ def _publish_enr(base: Path, codes: list[str]) -> None:
             "enricher_version": [enricher_version()] * n,
         }
     )
-    BipDataStore(base).upsert_dataframe(
+    abrir_store(base, backend="duckdb").upsert_dataframe(
         "enr_tipo_proyecto",
         store_df,
         contract=ENR_TIPO_PROYECTO_CONTRACT,
@@ -102,7 +102,11 @@ class TestLoadExistingClassifiedBips(unittest.TestCase):
             base = Path(d)
             _seed_ebi(base, ["100", "200"])
             _publish_enr(base, ["100", "200"])
-            with patch.dict(os.environ, {"BIP_DATA_DIR": d}, clear=True):
+            with patch.dict(
+                os.environ,
+                {"BIP_DATA_DIR": d, "BIP_STORE_BACKEND": "duckdb"},
+                clear=True,
+            ):
                 bips = _load_existing_classified_bips(None)
         self.assertEqual(bips, ["100", "200"])
 

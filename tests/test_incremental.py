@@ -16,7 +16,7 @@ from projecttype.store_publish import enricher_version, publish_to_store
 
 
 def _seed_ebi(base: Path) -> None:
-    from sni_commons.store import BipDataStore
+    from sni_commons.store import abrir_store
 
     df = pl.DataFrame(
         {
@@ -29,7 +29,7 @@ def _seed_ebi(base: Path) -> None:
             "EBI_JUSTIFICACION": [None] * 5,
         }
     )
-    BipDataStore(base).upsert_dataframe(
+    abrir_store(base, backend="duckdb").upsert_dataframe(
         "CONSULTAS_EBI", df, key_cols=["EBI_CODIGO", "SOL_CLAVE"], writer="test"
     )
 
@@ -73,9 +73,9 @@ def _publish_enr(base: Path, codes: list[str], *, tax_hash: str, prompt_ver: str
         }
     )
     from sni_commons.contracts import ENR_TIPO_PROYECTO_CONTRACT
-    from sni_commons.store import BipDataStore
+    from sni_commons.store import abrir_store
 
-    BipDataStore(base).upsert_dataframe(
+    abrir_store(base, backend="duckdb").upsert_dataframe(
         "enr_tipo_proyecto",
         store_df,
         contract=ENR_TIPO_PROYECTO_CONTRACT,
@@ -129,7 +129,7 @@ class TestIncremental(unittest.TestCase):
             self.assertEqual(split.saltados.height, 0)
 
     def test_publish_parcial_no_toca_terceros(self) -> None:
-        from sni_commons.store import BipDataStore
+        from sni_commons.store import abrir_store
 
         tax = taxonomy_hash()
         prompt = prompt_version()
@@ -142,7 +142,9 @@ class TestIncremental(unittest.TestCase):
                 data_dir=base,
                 mark_missing=False,
             )
-            rows = BipDataStore(base).read_rows("enr_tipo_proyecto", only_present=True)
+            rows = abrir_store(base, backend="duckdb").read_rows(
+                "enr_tipo_proyecto", only_present=True
+            )
             codes = {r["EBI_CODIGO"] for r in rows}
             self.assertEqual(codes, {"100", "200", "300", "400"})
 

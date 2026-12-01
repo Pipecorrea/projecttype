@@ -8,12 +8,14 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
-def _sin_postgres_del_entorno(monkeypatch: pytest.MonkeyPatch) -> None:
-    """La suite no depende del PostgreSQL del equipo (W3.PT).
+def _store_de_prueba(monkeypatch: pytest.MonkeyPatch) -> None:
+    """La suite no usa el PostgreSQL del equipo.
 
-    ``abrir_store()`` elige PostgreSQL si ve ``PGHOST`` (o ``BIP_STORE_BACKEND``). Las
-    pruebas usan stores DuckDB temporales; las de PostgreSQL lo piden explícitamente.
+    Pide DuckDB a propósito (``BIP_STORE_BACKEND=duckdb``) para los stores
+    temporales. Sin esa variable y sin PostgreSQL, ``abrir_store()`` lanza
+    ``StoreError`` y no crea ``bip_data.duckdb``.
     """
     for clave in list(os.environ):
         if clave.startswith("PG") or clave == "BIP_STORE_BACKEND":
             monkeypatch.delenv(clave, raising=False)
+    monkeypatch.setenv("BIP_STORE_BACKEND", "duckdb")

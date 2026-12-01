@@ -155,9 +155,9 @@ class TestInferenceMetadata(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             diag = publish_to_store(result, data_dir=tmp)
             self.assertGreaterEqual(diag.new, 1)
-            from sni_commons.store import BipDataStore
+            from sni_commons.store import abrir_store
 
-            rows = BipDataStore(Path(tmp)).read_rows("enr_tipo_proyecto")
+            rows = abrir_store(Path(tmp), backend="duckdb").read_rows("enr_tipo_proyecto")
             self.assertTrue(rows)
             row = rows[0]
             self.assertIsNotNone(row.get("prompt_version"))

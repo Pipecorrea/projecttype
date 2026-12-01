@@ -9,7 +9,8 @@ consumidor) puede filtrar por tipo.
 Escribe con ``abrir_store().upsert_dataframe`` (no destructivo): re-clasificar
 solo actualiza las filas cuyo tipo cambió; nada se pierde. Con PostgreSQL (W3.PT)
 cada cambio queda como una versión nueva en ``ia.resultado`` con escritor, ``modelo``
-y ``prompt_version``; sin PostgreSQL va al store DuckDB.
+y ``prompt_version``. Sin PostgreSQL, ``abrir_store()`` lanza ``StoreError``: este
+módulo no abre el store DuckDB por omisión (W4.RET-PT, sni-commons v0.6.0).
 """
 
 from __future__ import annotations

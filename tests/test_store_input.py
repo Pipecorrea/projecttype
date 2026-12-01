@@ -11,7 +11,7 @@ import pytest
 
 
 def _seed_store(base: Path) -> None:
-    from sni_commons.store import BipDataStore
+    from sni_commons.store import abrir_store
 
     df = pl.DataFrame(
         {
@@ -29,7 +29,7 @@ def _seed_store(base: Path) -> None:
             "EBI_JUSTIFICACION": [None, "justif", "j2"],
         }
     )
-    BipDataStore(base).upsert_dataframe(
+    abrir_store(base, backend="duckdb").upsert_dataframe(
         "CONSULTAS_EBI", df, key_cols=["EBI_CODIGO", "SOL_CLAVE"], writer="test"
     )
 
@@ -128,12 +128,12 @@ def test_seleccion_y_publicacion_abren_el_store_con_abrir_store(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """El store lo elige ``abrir_store`` (PostgreSQL si está configurado), no DuckDB fijo."""
-    from sni_commons.store import BipDataStore
+    from sni_commons.store import BipDataStore, abrir_store
 
     import projecttype.store_input as si
 
     _seed_store(tmp_path)
-    real = BipDataStore(tmp_path)
+    real = abrir_store(tmp_path, backend="duckdb")
     abiertos: list[Path] = []
 
     def abrir(base_dir: Path | None = None, **_: object) -> BipDataStore:
@@ -144,3 +144,21 @@ def test_seleccion_y_publicacion_abren_el_store_con_abrir_store(
     monkeypatch.setattr("sni_commons.store.abrir_store", abrir)
     si.load_cascade_input_from_store(tmp_path)
     assert abiertos == [tmp_path]
+
+
+def test_sin_postgres_no_cae_al_store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Sin PostgreSQL ni ``BIP_STORE_BACKEND``, no se crea el store DuckDB."""
+    import os
+
+    from sni_commons.store import StoreError
+
+    from projecttype.store_input import load_cascade_input_from_store
+
+    monkeypatch.delenv("BIP_STORE_BACKEND", raising=False)
+    for clave in list(os.environ):
+        if clave.startswith("PG"):
+            monkeypatch.delenv(clave, raising=False)
+
+    with pytest.raises(StoreError, match="PostgreSQL"):
+        load_cascade_input_from_store(tmp_path)
+    assert not (tmp_path / "bip_data.duckdb").exists()
