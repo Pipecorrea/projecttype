@@ -1019,7 +1019,7 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.5" },
     { name = "sentence-transformers", specifier = ">=3.0.0" },
-    { name = "sni-commons", extras = ["store", "pg"], git = "https://github.com/Pipecorrea/sni-commons?tag=v0.5.0" },
+    { name = "sni-commons", extras = ["store", "pg"], git = "https://github.com/Pipecorrea/sni-commons?tag=v0.6.0" },
     { name = "typer", specifier = ">=0.12" },
     { name = "uvicorn", specifier = ">=0.30" },
     { name = "xlsxwriter", specifier = ">=3.2.0" },
@@ -1509,8 +1509,8 @@ wheels = [
 
 [[package]]
 name = "sni-commons"
-version = "0.5.0"
-source = { git = "https://github.com/Pipecorrea/sni-commons?tag=v0.5.0#918c3e11eff148eab5b082dbe06c6c52a1844157" }
+version = "0.6.0"
+source = { git = "https://github.com/Pipecorrea/sni-commons?tag=v0.6.0#25e437d973e147fd0ee0937a1800cbe9ee8646b7" }
 dependencies = [
     { name = "ftfy" },
     { name = "httpx" },

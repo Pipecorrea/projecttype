@@ -65,9 +65,9 @@ def load_cascade_input_from_store(
         raise RuntimeError(
             "load_cascade_input_from_store requiere data_dir o la variable BIP_DATA_DIR."
         )
-    # W3.PT: el store lo elige abrir_store() (PostgreSQL si está configurado). Se piden
-    # solo las columnas de la cascada y, con selección, solo esos BIP: en PostgreSQL
-    # CONSULTAS_EBI completa son ~490 mil filas con más de 100 columnas.
+    # W4.RET-PT: abrir_store() usa PostgreSQL si hay conexión. Sin ella lanza
+    # StoreError; no hay caída a DuckDB. Se piden solo las columnas de la cascada
+    # y, con selección, solo esos BIP: CONSULTAS_EBI completa son ~490 mil filas.
     store = abrir_store(Path(base))
     try:
         df: pl.DataFrame = (
@@ -144,6 +144,14 @@ def _leer_ebi_por_codigos(store: Any, codigos: set[str]) -> pl.DataFrame:
     return pl.concat(partes, how="vertical") if len(partes) > 1 else partes[0]
 
 
+def tabla_seleccion(seleccion_id: str) -> str:
+    """Nombre ``sel_tipo_proyecto_<id>``. Acepta el id o el nombre ya completo."""
+    prefijo = "sel_tipo_proyecto_"
+    if seleccion_id.startswith(prefijo):
+        return seleccion_id
+    return f"{prefijo}{seleccion_id}"
+
+
 def load_selection_bips(seleccion_id: str, data_dir: str | Path | None = None) -> list[str]:
     """Lee ``sel_tipo_proyecto_<id>`` del store y devuelve claves BIP canónicas."""
     from sni_commons.contracts import SEL_PROYECTOS_CONTRACT
@@ -152,7 +160,7 @@ def load_selection_bips(seleccion_id: str, data_dir: str | Path | None = None) -
     base = data_dir or os.environ.get("BIP_DATA_DIR")
     if not base:
         raise RuntimeError("load_selection_bips requiere data_dir o la variable BIP_DATA_DIR.")
-    tabla = f"sel_tipo_proyecto_{seleccion_id}"
+    tabla = tabla_seleccion(seleccion_id)
     store = abrir_store(Path(base))
     try:
         df = store.read_polars(tabla, only_present=True)

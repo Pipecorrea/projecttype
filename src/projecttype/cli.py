@@ -143,7 +143,11 @@ def enrich(
     from projecttype.classifier_cascade import ClassifierCascade
     from projecttype.incremental import filter_pending
     from projecttype.pipeline_cascade import classify_cascade_dataframe
-    from projecttype.store_input import load_cascade_input_from_store, load_selection_bips
+    from projecttype.store_input import (
+        load_cascade_input_from_store,
+        load_selection_bips,
+        tabla_seleccion,
+    )
     from projecttype.store_publish import publish_to_store
 
     tax_hash = taxonomy_hash()
@@ -154,7 +158,7 @@ def enrich(
     apply_incremental = incremental or from_selection is not None
 
     if from_selection is not None:
-        typer.echo(f"→ Leyendo selección sel_tipo_proyecto_{from_selection}…")
+        typer.echo(f"→ Leyendo selección {tabla_seleccion(from_selection)}…")
         bips = load_selection_bips(from_selection, data_dir)
         typer.echo(f"  {len(bips)} proyectos en la selección.")
         df = load_cascade_input_from_store(data_dir, bips=bips)

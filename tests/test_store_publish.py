@@ -80,7 +80,7 @@ class TestStorePublish(unittest.TestCase):
 
     def test_publish_ciclovia_roundtrip(self) -> None:
         """Caso del dueño: 'quiero los proyectos de ciclovía' — atributo creado y consultable."""
-        from sni_commons.store import BipDataStore
+        from sni_commons.store import abrir_store
 
         with tempfile.TemporaryDirectory() as d:
             df = _cascade_result(
@@ -105,7 +105,7 @@ class TestStorePublish(unittest.TestCase):
             self.assertEqual(diag.new, 2)
 
             # Consultar "ciclovías" desde el store (lo que haría SNI).
-            store = BipDataStore(Path(d))
+            store = abrir_store(Path(d), backend="duckdb")
             rows = store.read_rows("enr_tipo_proyecto")
             ciclo = [r for r in rows if r["tipo_final_id"] == _TIPO_B]
             self.assertEqual(len(ciclo), 1)
@@ -153,7 +153,7 @@ class TestStorePublish(unittest.TestCase):
             self.assertEqual((diag.new, diag.changed), (1, 1))
 
     def test_publish_dry_run_does_not_write(self) -> None:
-        from sni_commons.store import BipDataStore
+        from sni_commons.store import abrir_store
 
         with tempfile.TemporaryDirectory() as d:
             df = _cascade_result(
@@ -169,7 +169,9 @@ class TestStorePublish(unittest.TestCase):
             )
             diag = publish_to_store(df, data_dir=d, dry_run=True)
             self.assertEqual(diag.new, 1)
-            self.assertEqual(BipDataStore(Path(d)).row_count("enr_tipo_proyecto"), 0)
+            self.assertEqual(
+                abrir_store(Path(d), backend="duckdb").row_count("enr_tipo_proyecto"), 0
+            )
 
 
 if __name__ == "__main__":

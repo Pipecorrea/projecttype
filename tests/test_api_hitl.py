@@ -19,7 +19,7 @@ _TIPO_ID = "ENERGIA.ALUMBRADO_PUBLICO.ALUMBRADO_PUBLICO"
 def _seed_store(base: Path) -> None:
     """CONSULTAS_EBI (5 proyectos ENERGIA/ALUMBRADO PUBLICO) + enr para 2 de ellos."""
     from sni_commons.contracts import ENR_TIPO_PROYECTO_CONTRACT
-    from sni_commons.store import BipDataStore
+    from sni_commons.store import abrir_store
 
     ebi = pl.DataFrame(
         {
@@ -32,7 +32,7 @@ def _seed_store(base: Path) -> None:
             "EBI_JUSTIFICACION": ["Seguridad vial"] * 5,
         }
     )
-    store = BipDataStore(base)
+    store = abrir_store(base, backend="duckdb")
     store.upsert_dataframe(
         "CONSULTAS_EBI", ebi, key_cols=["EBI_CODIGO", "SOL_CLAVE"], writer="test"
     )

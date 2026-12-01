@@ -15,7 +15,7 @@ SNI Intelligence lo consume (`--filter tipo_proyecto=`).
 ## Comandos
 
 ```bash
-uv sync --extra dev --locked   # sni-commons v0.3.0 por git (sin checkout hermano)
+uv sync --extra dev --locked   # sni-commons v0.6.0 por git (sin checkout hermano)
 
 # Verde antes de commitear = CI (pre-commit: ruff + mypy; pre-push: pytest)
 uv run pytest && uv run ruff check src scripts tests && uv run mypy src   # mypy --strict
@@ -80,14 +80,16 @@ Eval contra etiquetado manual: `evaluation.py` / `load_expost_manual()` sobre
   vía `structured_output` (schema `L3ResponseModel`, no texto libre + regex; PT-25).
 - `store_publish.py` proyecta al `ENR_TIPO_PROYECTO_CONTRACT` y hace upsert **no
   destructivo** con `writer=` (ledger v1.1) — no escribir al store por otra vía.
-- **Qué store (W3.PT):** todo pasa por `sni_commons.store.abrir_store()`. Con
-  PostgreSQL configurado (`PGHOST` o `$BIP_DATA_DIR/config/conexion.env`, que deja
-  `uv run bip-data db iniciar` en ecosistema-sni) lee `compat.consultas_ebi` y
-  `seleccion.fila` y publica en `ia.resultado`, donde cada cambio queda como versión
-  nueva con escritor, `modelo` y `prompt_version`. Sin PostgreSQL usa el store DuckDB
-  `bip_data.duckdb` (hasta W4.RET). `BIP_STORE_BACKEND=postgres|duckdb` fuerza uno.
-  `load_cascade_input_from_store` pide solo las 7 columnas de la cascada y, con
-  selección, solo esos BIP (por lotes): no leer `CONSULTAS_EBI` completa.
+- **Qué store (W4.RET-PT):** todo pasa por `sni_commons.store.abrir_store()`
+  (sni-commons v0.6.0). Con PostgreSQL configurado (`PGHOST` o
+  `$BIP_DATA_DIR/config/conexion.env`, que deja `uv run bip-data db iniciar` en
+  ecosistema-sni) lee `compat.consultas_ebi` y `seleccion.fila` y publica en
+  `ia.resultado`, donde cada cambio queda como versión nueva con escritor,
+  `modelo` y `prompt_version`. Sin PostgreSQL, `abrir_store()` lanza `StoreError`
+  e indica cómo crear la conexión. DuckDB solo si se pide a propósito
+  (`BIP_STORE_BACKEND=duckdb` o `backend="duckdb"`); producción no lo elige por
+  omisión. `load_cascade_input_from_store` pide solo las 7 columnas de la cascada
+  y, con selección, solo esos BIP (por lotes): no leer `CONSULTAS_EBI` completa.
 - Prueba de punta a punta sin LLM ni escritura: `projecttype enrich --from-selection <id>
   --force-selection --dry-run --out <csv>` (L1→L2; L3 solo con `--enable-l3`).
 - **UI HITL (`projecttype serve`, PT-19) es read-only sobre el store (D-13):** los

@@ -17,7 +17,7 @@ from projecttype.store_publish import enricher_version
 
 def _seed_store(base: Path, *, seleccion_id: str = "testsel") -> None:
     from sni_commons.contracts import ENR_TIPO_PROYECTO_CONTRACT, SEL_PROYECTOS_CONTRACT
-    from sni_commons.store import BipDataStore
+    from sni_commons.store import abrir_store
 
     ebi = pl.DataFrame(
         {
@@ -30,7 +30,7 @@ def _seed_store(base: Path, *, seleccion_id: str = "testsel") -> None:
             "EBI_JUSTIFICACION": [None] * 5,
         }
     )
-    store = BipDataStore(base)
+    store = abrir_store(base, backend="duckdb")
     store.upsert_dataframe(
         "CONSULTAS_EBI", ebi, key_cols=["EBI_CODIGO", "SOL_CLAVE"], writer="test"
     )
@@ -95,6 +95,8 @@ class TestFromSelection(unittest.TestCase):
             _seed_store(base, seleccion_id="abc")
             bips = load_selection_bips("abc", base)
             self.assertEqual(sorted(bips), ["1", "2", "3", "4", "5"])
+            bips_completos = load_selection_bips("sel_tipo_proyecto_abc", base)
+            self.assertEqual(sorted(bips_completos), ["1", "2", "3", "4", "5"])
 
     def test_seleccion_inexistente_error_claro(self) -> None:
         from projecttype.store_input import load_selection_bips
@@ -125,7 +127,7 @@ class TestFromSelection(unittest.TestCase):
         self.assertNotEqual(r.exit_code, 0)
 
     def test_publish_parcial_registra_source(self) -> None:
-        from sni_commons.store import BipDataStore
+        from sni_commons.store import abrir_store
 
         fake_result = pl.DataFrame(
             {
@@ -147,7 +149,7 @@ class TestFromSelection(unittest.TestCase):
                     ["enrich", "--from-selection", "abc", "--data-dir", d],
                 )
             self.assertEqual(r.exit_code, 0, r.stdout)
-            store = BipDataStore(Path(d))
+            store = abrir_store(Path(d), backend="duckdb")
             rows = store.read_rows("enr_tipo_proyecto", only_present=True)
             codes = {r["EBI_CODIGO"] for r in rows}
             self.assertEqual(codes, {"1", "2", "3", "4"})
